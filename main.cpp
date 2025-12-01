@@ -20,17 +20,20 @@ int main() {
             case 'L':
                 for (int i = 0; i < next; i++) {
                     dial = --dial < 0 ? 99 : dial;
+                    if (dial == 0) {
+                        count++;
+                    }
                 }
                 break;
             case 'R':
                 for (int i = 0; i < next; i++) {
                     dial = ++dial > 99 ? 0 : dial;
+                    if (dial == 0) {
+                        count++;
+                    }
                 }
                 break;
             default: exit(1);
-        }
-        if (dial == 0) {
-            count++;
         }
     }
     std::print("Count: {}", count);
