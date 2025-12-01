@@ -6,30 +6,30 @@
 #include <print>
 #include <algorithm>
 int main() {
-    char buffer[1024] = {0};
+    char buffer[30000] = {0};
     FILE* f = std::fopen("../input.txt", "r");
         std::fread(buffer, 1, sizeof(buffer), f);
     std::fclose(f);
-    auto r = std::ranges::views::iota (0,100);
-    std::vector<int> dial(r.begin(), r.end());
-    int pos = 50;
+    int dial = 50;
     int count = 0;
     std::stringstream ss(buffer);
     std::string line;
     while (std::getline(ss, line)) {
-        int next = std::stoi (line.substr(1, line.size()));
+        const int next = std::stoi (line.substr(1, line.size()));
         switch (line[0]) {
             case 'L':
-                pos -= next;
-                pos = pos < 0 ? 100 - std::abs(pos) : pos;
+                for (int i = 0; i < next; i++) {
+                    dial = --dial < 0 ? 99 : dial;
+                }
                 break;
             case 'R':
-                pos += next;
-                pos = pos > 99 ? pos % 100 : pos;
+                for (int i = 0; i < next; i++) {
+                    dial = ++dial > 99 ? 0 : dial;
+                }
                 break;
             default: exit(1);
         }
-        if (pos == 0) {
+        if (dial == 0) {
             count++;
         }
     }
