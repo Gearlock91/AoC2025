@@ -6,8 +6,10 @@
 #include <print>
 #include <algorithm>
 #include <unordered_map>
+#include <boost/multiprecision/cpp_int.hpp>
 int main() {
     using namespace std;
+    using namespace boost::multiprecision;
     char buffer[30000] = {0};
     FILE* f = std::fopen("../input.txt", "r");
         std::fread(buffer, 1, sizeof(buffer), f);
@@ -20,24 +22,20 @@ int main() {
         ranges.push_back(parsed);
     }
     // Traverse ranges
-    vector<array<long long,2>> all;
+    vector<array<unsigned long long ,2>> all;
     int i = 0;
     for (string& range: ranges ) {
-        const auto first = stoll(range.substr(0,range.find('-')));
-        const auto last = stoll(range.substr(range.find('-') + 1,range.size()));
+        const auto first = stoull(range.substr(0,range.find('-')));
+        const auto last = stoull(range.substr(range.find('-') + 1,range.size()));
         all.push_back({first, last});
     }
-    vector<int> invalids;
+    vector<unsigned long long> invalids;
     // Find all equally lines
-    ranges::for_each(all,[&invalids](array<long long, 2>& v) {
+    ranges::for_each(all,[&invalids](array<unsigned long long, 2>& v) {
         auto r = ranges::views::iota (v[0], v[1] + 1);
         for (const auto& i : r) {
             const std::string number (to_string(i));
-            // Even
-            if (number[0] == '0') {
-               invalids.push_back(i);
-                break;
-           }
+            // Even numbers
             if (number.size() % 2 == 0) {
                 const auto first = number.substr(0, number.size() / 2);
                 if (first.compare(number.substr(number.size()/2, number.size())) == 0) {
@@ -47,10 +45,10 @@ int main() {
         }
     });
     // Sum all uniques
-    long long sum = 0;
-    ranges::for_each(invalids, [&sum](long long i) {
-        sum += i;
+    cpp_int sum = 0;
+    ranges::for_each(invalids, [&sum](const unsigned long long i) {
+       sum += i;
     });
-    print("Sum: {}", sum);
+    std::cout << "sum: " << sum << std::endl;
     return 0;
 }
