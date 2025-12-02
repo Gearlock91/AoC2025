@@ -35,12 +35,11 @@ int main() {
         auto r = ranges::views::iota (v[0], v[1] + 1);
         for (const auto& i : r) {
             const std::string number (to_string(i));
-            // Even numbers
-            if (number.size() % 2 == 0) {
-                const auto first = number.substr(0, number.size() / 2);
-                if (first.compare(number.substr(number.size()/2, number.size())) == 0) {
-                    invalids.push_back(i);
-                };
+            std::string temp {number.substr(1, number.size())};
+            std::string temp2 {number.substr(0, number.size()-1)};
+            std::string t  ( temp + temp2);
+            if (t.find(number) != std::string::npos) {
+                invalids.push_back(stoull(number));
             }
         }
     });
