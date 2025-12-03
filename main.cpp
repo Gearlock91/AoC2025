@@ -14,40 +14,39 @@ int main() {
     FILE* f = std::fopen("../input.txt", "r");
         std::fread(buffer, 1, sizeof(buffer), f);
     fclose(f);
-    stringstream input(buffer);
-    // Parse ranges
-    string parsed;
-    vector<string> ranges;
-    while (std::getline(input,parsed, ',')) {
-        ranges.push_back(parsed);
-    }
-    // Traverse ranges
-    vector<array<unsigned long long ,2>> all;
-    int i = 0;
-    for (string& range: ranges ) {
-        const auto first = stoull(range.substr(0,range.find('-')));
-        const auto last = stoull(range.substr(range.find('-') + 1,range.size()));
-        all.push_back({first, last});
-    }
-    vector<unsigned long long> invalids;
-    // Find all equally lines
-    ranges::for_each(all,[&invalids](array<unsigned long long, 2>& v) {
-        auto r = ranges::views::iota (v[0], v[1] + 1);
-        for (const auto& i : r) {
-            const std::string number (to_string(i));
-            std::string temp {number.substr(1, number.size())};
-            std::string temp2 {number.substr(0, number.size()-1)};
-            std::string t  ( temp + temp2);
-            if (t.find(number) != std::string::npos) {
-                invalids.push_back(stoull(number));
+
+    std::stringstream ss(buffer);
+    std::string line;
+    std::vector<cpp_int> numbers;
+    while (getline(ss, line)) {
+
+        cpp_int lVal = 0;
+        int lPos = 0, lMaxPos = 0;
+        cpp_int rVal = 0;
+        int rPos = 0, rMaxPos = line.length() - 1;
+
+        for (int i = 0; i < line.size(); i++) {
+            lPos = i;
+            rPos = ((line.size()) - 1) - i;
+
+            cpp_int lTemp = stoll(line.substr(lPos, 1));
+            if (lTemp > lVal && lPos != rMaxPos && lPos < rMaxPos) {
+                lVal = lTemp;
+                lMaxPos = lPos;
+            }
+
+            int rTemp = stoi(line.substr(rPos, 1));
+            if (rTemp > rVal && rPos != lMaxPos && rPos > lMaxPos) {
+                rVal = rTemp;
+                rMaxPos = rPos;
             }
         }
-    });
-    // Sum all uniques
+        numbers.push_back(std::stoi(std::string(line.substr(lMaxPos, 1) + line.substr(rMaxPos, 1))));
+    }
     cpp_int sum = 0;
-    ranges::for_each(invalids, [&sum](const unsigned long long i) {
-       sum += i;
-    });
-    std::cout << "sum: " << sum << std::endl;
+    for (const auto& number: numbers) {
+        sum += number;
+    }
+    std::cout << "Sum is" << sum << std::endl;
     return 0;
 }
