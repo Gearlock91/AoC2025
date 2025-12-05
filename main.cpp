@@ -1,96 +1,79 @@
 
+#include <algorithm>
 #include <vector>
 #include <string>
 #include <sstream>
 #include <print>
 #include <thread>
 #include <chrono>
+#include <ranges>
+#include <numeric>
+#include <boost/multiprecision/cpp_int.hpp>
+using namespace boost::multiprecision;
+
+static void parseRange(const std::string &input, std::vector<cpp_int> &ingredients, int& count) {
+    std::string res;
+    std::vector<cpp_int> ranges;
+    std::stringstream ssRange(input);
+    while (getline(ssRange, res, '-')) {
+        ranges.push_back(std::stoll(res));
+    };
+    auto r = std::ranges::views::iota(ranges[0], ranges[1] + 1);
+    bool outOfRange = false;
+    for (auto re: ingredients) {
+        if (re < r[0]) {
+            outOfRange = true;
+            break;
+        }
+        if (re > r[r.size() - 1]) {
+            outOfRange = true;
+            break;
+        }
+    }
+    if (!outOfRange) {
+        for (const auto &n: r) {
+            std::printf("%lld\033[H", n);
+            if (auto it = std::ranges::find(ingredients, n); it != ingredients.end()) {
+                std::print("Found! {}\n", *it);
+                count++;
+                ingredients.erase(it);
+            };
+        }
+    }
+
+}
+
 int main() {
     using namespace std;
-    char buffer[50000] = {0};
-    FILE* f = std::fopen("../input.txt", "r");
-        std::fread(buffer, 1, sizeof(buffer), f);
+    FILE* f = fopen("../input.txt", "r");
+    char buffer[16000] = {0};
+    fread(buffer, 1, sizeof(buffer), f);
     fclose(f);
-    std::stringstream ss(buffer);
-    std::string line;
-    std::vector<std::string> lines;
-    while (getline(ss, line, '\n')) {
-        lines.emplace_back(line);
+    std::stringstream input (buffer);
+    std::vector<string> rows;
+    std::string l;
+    while (getline(input,l, '\n')) {
+        rows.push_back(l);
     }
-    lines.pop_back();
-    int bale = 1;
-    int pickedUp = 0;
-    while (bale > 0) {
-        for (int row = 0; row < lines.size(); ++row) {
-            for (int col = 0; col < lines.at(row).size(); ++col) {
-                const char &c = lines.at(row).at(col);
-                int count = 0;
-                if (c == '@') {
-                    // V
-                    if (col - 1 >= 0) {
-                        if (lines.at(row).at(col - 1) == '@') {
-                            count++;
-                        }
-                    }
-                    // Ö
-                    if (col + 1 < lines.at(row).size()) {
-                        if (lines.at(row).at(col + 1) == '@') {
-                            count++;
-                        }
-                    }
-                    // N
-                    if (row - 1 >= 0) {
-                        if (lines.at(row - 1).at(col) == '@') {
-                            count++;
-                        }
-                    }
-                    // S
-                    if (row + 1 < lines.size()) {
-                        if (lines.at(row + 1).at(col) == '@') {
-                            count++;
-                        }
-                    }
-                    // NV
-                    if (row - 1 >= 0 && col - 1 >= 0) {
-                        if (lines.at(row - 1).at(col - 1) == '@') {
-                            count++;
-                        }
-                    }
-                    // NO
-                    if (row - 1 >= 0 && col + 1 < lines.at(row).size()) {
-                        if (lines.at(row - 1).at(col + 1) == '@') {
-                            count++;
-                        }
-                    }
-                    // SV
-                    if (row + 1 < lines.size() && col - 1 >= 0) {
-                        if (lines.at(row + 1).at(col - 1) == '@') {
-                            count++;
-                        }
-                    }
-                    // SO
-                    if (row + 1 < lines.size() && col + 1 < lines.at(row).size()) {
-                        if (lines.at(row + 1).at(col + 1) == '@') {
-                            count++;
-                        }
-                    }
-                    if (count < 4) {
-                        lines.at(row).at(col) = '.';
-                        bale++;
-                        pickedUp++;
-                    }
-                }
-            }
-        }
-        bale--;
-        for (auto &line: lines) {
-            std::println("{}", line);
-        }
+    FILE* fa = fopen("../input2.txt", "r");
+    buffer[0] = {0};
+    fread(buffer, 1, sizeof(buffer), fa);
+    fclose(fa);
+    std::stringstream i (buffer);
+    std::vector<cpp_int> ingredients;
 
-        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-        std::print("\033");
+    while (getline(i,l, '\n')) {
+        ingredients.push_back(stoll(l));
     }
 
-    std::printf("sum = %d\n", pickedUp);
+    ranges::sort(ingredients);
+    int count = 0;
+    // Parse ranges
+
+
+    for (const auto & row: rows) {
+        parseRange(row,ingredients, count);
+    }
+    print("Counter {}", count);
     return 0;
 }
