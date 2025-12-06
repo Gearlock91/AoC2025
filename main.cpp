@@ -10,7 +10,13 @@
 #include <cinttypes>
 #include <iostream>
 #include <unordered_map>
+#include <boost/algorithm/string/trim.hpp>
 
+
+static bool columnEmpty(const std::string& column) {
+    std::cout << column << std::endl;
+    return false;
+}
 
 int main() {
     using namespace std;
@@ -19,59 +25,96 @@ int main() {
     fread(buffer, 1, sizeof(buffer), f);
     fclose(f);
     std::stringstream input (buffer);
-    std::vector<std::vector<std::string>> data;
+    std::vector<std::string> lines;
     std::string l;
+    int width = 0;
     while (getline(input,l)) {
-        std::stringstream ss(l);
+        lines.push_back(l);
+    }
+    for (auto& r : lines) width = max(width, (int)r.size());
+    for (auto& r : lines) r.resize(width, ' ');
+    for (auto& r : lines) std::cout << r << '\n';
+
+
+
+    uint64_t sum = 0;
+    uint64_t mult = 1;
+    uint64_t add = 0;
+    std::vector<string> resultCorrected;
+    int i = 0;
+
+    bool done = false;
+    for (int column = 0; column < width;) {
         std::string res;
-        std::vector<std::string> v;
-        while (getline(ss, res, ' ')) {
-            if (!res.empty())
-                v.push_back(res);
+        if (done) {
+            if (resultCorrected[0].contains('*')) {
+                resultCorrected[0].replace(resultCorrected[0].size() - 1, 1, "");
+                for (auto re: resultCorrected) {
+                    if (!re.empty()) {
+                        boost::trim(re);
+                        mult *= stoi(re);
+                    }
+                }
+                sum += mult;
+                mult = 1;
+                resultCorrected.clear();
+            }
+            if (resultCorrected[0].contains('+')) {
+                resultCorrected[0].replace(resultCorrected[0].size() - 1, 1, "");
+                for (auto re: resultCorrected) {
+                    if (!re.empty()) {
+                        boost::trim(re);
+                        add += stoi(re);
+                    }
+                }
+                sum += add;
+                add = 0;
+                resultCorrected.clear();
+            }
+            done = false;
+            column++;
+        } else {
+            for (int row = 0; row < lines.size(); ++row) {
+                if (lines[row][column] != ' ')
+                    res += lines[row][column];
+            }
+            if (!res.empty()) {
+                resultCorrected.push_back(res);
+                column++;
+            }
+            else {
+                done = true;
+            }
         }
-        data.push_back(v);
     }
 
-    std::span<std::vector<std::string>> rows (data.begin(), data.end());
+    if (resultCorrected[0].contains('*')) {
+        resultCorrected[0].replace(resultCorrected[0].size() - 1, 1, "");
+        for (auto re: resultCorrected) {
+            if (!re.empty()) {
+                boost::trim(re);
+                mult *= stoi(re);
+            }
 
-    std::vector<std::vector<std::string>> results;
-
-    for (int64_t i = 0; i < 1000; ++i) {
-        std::vector<std::string> column;
-        std::ranges::for_each(rows, [&column](auto& row) {
-            column.push_back(row.front());
-            row.erase(row.begin());
-        });
-        results.push_back(column);
+        }
+        sum += mult;
+        mult = 1;
+        resultCorrected.clear();
     }
-    int64_t sum = 0;
-    std::ranges::for_each(results, [&](const std::vector<std::string>& item) {
-        bool mOp = false;
-        bool addOp = false;
-        int64_t mult = 1;
-        int64_t add = 0;
-        for (int64_t i = 0; i < item.size() - 1; ++i) {
-            if (item[item.size() - 1].contains('*')) {
-                mult *= stoi(item[i]);
-                mOp = true;
+    if (resultCorrected[0].contains('+')) {
+        resultCorrected[0].replace(resultCorrected[0].size() - 1, 1, "");
+        for (string& re: resultCorrected) {
+            if (!re.empty()) {
+                boost::trim(re);
+                add += stoi(re);
             }
-            if (item[item.size() - 1].contains('+')) {
-                add += stoi(item[i]);
-                addOp = true;
-            }
-        }
-        if (mOp) {
-            std::cout << mult << std::endl;
-            sum += mult;
-        }
 
-        if (addOp) {
-            sum += add;
-            std::cout << add << std::endl;
         }
+        sum += add;
+        add = 0;
+        resultCorrected.clear();
+    }
+    std::cout << sum << '\n';
 
-
-    });
-    std::print("Sum {}", sum);
     return 0;
 }
