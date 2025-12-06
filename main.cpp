@@ -8,67 +8,70 @@
 #include <ranges>
 #include <numeric>
 #include <cinttypes>
-#include <map>
-#include <thread>
+#include <iostream>
+#include <unordered_map>
 
 
 int main() {
     using namespace std;
     FILE* f = fopen("../input.txt", "r");
-    char buffer[16000] = {0};
+    char buffer[20000] = {0};
     fread(buffer, 1, sizeof(buffer), f);
     fclose(f);
     std::stringstream input (buffer);
-    std::vector<string> rows;
+    std::vector<std::vector<std::string>> data;
     std::string l;
-    while (getline(input,l, '\n')) {
-        rows.push_back(l);
-    }
-    FILE* fa = fopen("../input2.txt", "r");
-    char b[30000] = {0};
-    fread(b, 1, sizeof(b), fa);
-    fclose(fa);
-    std::stringstream i (b);
-    std::vector<uint32_t> ingredients;
-
-    while (getline(i,l, '\n')) {
-        ingredients.push_back(stoll(l));
-    }
-    // Pair start & end
-    std::vector<pair<uint64_t, uint64_t>> ranges;
-    for (const auto& r : rows) {
+    while (getline(input,l)) {
+        std::stringstream ss(l);
         std::string res;
-        std::stringstream ssRange(r);
-        pair <uint64_t, uint64_t> p;
-        getline(ssRange,res,'-');
-        p.first = stoll(res);
-        getline(ssRange,res);
-        p.second = stoll(res);
-        ranges.push_back(p);
+        std::vector<std::string> v;
+        while (getline(ss, res, ' ')) {
+            if (!res.empty())
+                v.push_back(res);
+        }
+        data.push_back(v);
     }
 
-    // Merge ranges
-    sort(begin(ranges), end(ranges)); // intervals is vector<pair<int, int>>
-    auto j = 0u;
-    for (auto i=1u; i<ranges.size(); ++i)
-    {
-        if (ranges[j].second >= ranges[i].first) // overlap?
-        {
-            ranges[j].second = max(ranges[i].second, ranges[j].second); // keep merging into the current one
-        }
-        else
-        {
-            ++j; // next "assignable" spot
-            ranges[j] = ranges[i]; // next interval is the new current one
-        }
-    }
-    ranges.resize(j + 1);
+    std::span<std::vector<std::string>> rows (data.begin(), data.end());
 
-    uint64_t count = 0;
-    for (const auto& row: ranges) {
-        auto r = std::ranges::views::iota(row.first, row.second + 1);
-        count += r.size();
+    std::vector<std::vector<std::string>> results;
+
+    for (int64_t i = 0; i < 1000; ++i) {
+        std::vector<std::string> column;
+        std::ranges::for_each(rows, [&column](auto& row) {
+            column.push_back(row.front());
+            row.erase(row.begin());
+        });
+        results.push_back(column);
     }
-    std::print("Result {}\n", count);
+    int64_t sum = 0;
+    std::ranges::for_each(results, [&](const std::vector<std::string>& item) {
+        bool mOp = false;
+        bool addOp = false;
+        int64_t mult = 1;
+        int64_t add = 0;
+        for (int64_t i = 0; i < item.size() - 1; ++i) {
+            if (item[item.size() - 1].contains('*')) {
+                mult *= stoi(item[i]);
+                mOp = true;
+            }
+            if (item[item.size() - 1].contains('+')) {
+                add += stoi(item[i]);
+                addOp = true;
+            }
+        }
+        if (mOp) {
+            std::cout << mult << std::endl;
+            sum += mult;
+        }
+
+        if (addOp) {
+            sum += add;
+            std::cout << add << std::endl;
+        }
+
+
+    });
+    std::print("Sum {}", sum);
     return 0;
 }
