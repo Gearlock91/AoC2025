@@ -21,7 +21,7 @@ static bool columnEmpty(const std::string& column) {
 int main() {
     using namespace std;
     FILE* f = fopen("../input.txt", "r");
-    char buffer[20000] = {0};
+    char buffer[30000] = {0};
     fread(buffer, 1, sizeof(buffer), f);
     fclose(f);
     std::stringstream input (buffer);
@@ -31,90 +31,37 @@ int main() {
     while (getline(input,l)) {
         lines.push_back(l);
     }
-    for (auto& r : lines) width = max(width, (int)r.size());
-    for (auto& r : lines) r.resize(width, ' ');
-    for (auto& r : lines) std::cout << r << '\n';
+    size_t start = lines[0].find('S');
+    lines[1].replace(start, 1, "|");
+    for (int i = 2; i < lines.size(); i++) {
+        auto& line = lines[i];
+        size_t pos = 0;
+        for (pos = line.find('^');pos != std::string::npos; pos = line.find('^', pos + 1)) {
+            if (lines[i - 1].at(pos) == '|') {
+                line.replace(pos + 1, 1, "|");
+                line.replace(pos - 1, 1, "|");
+            }
+        }
 
-
-
-    uint64_t sum = 0;
-    uint64_t mult = 1;
-    uint64_t add = 0;
-    std::vector<string> resultCorrected;
-    int i = 0;
-
-    bool done = false;
-    for (int column = 0; column < width;) {
-        std::string res;
-        if (done) {
-            if (resultCorrected[0].contains('*')) {
-                resultCorrected[0].replace(resultCorrected[0].size() - 1, 1, "");
-                for (auto re: resultCorrected) {
-                    if (!re.empty()) {
-                        boost::trim(re);
-                        mult *= stoi(re);
-                    }
+        pos = 0;
+        if (i != lines.size() - 1) {
+            for (pos = line.find('|'); pos != std::string::npos; pos = line.find('|', pos + 1)) {
+                if (lines[i + 1].at(pos) == '.') {
+                    lines[i+1].replace(pos , 1, "|");
                 }
-                sum += mult;
-                mult = 1;
-                resultCorrected.clear();
-            }
-            if (resultCorrected[0].contains('+')) {
-                resultCorrected[0].replace(resultCorrected[0].size() - 1, 1, "");
-                for (auto re: resultCorrected) {
-                    if (!re.empty()) {
-                        boost::trim(re);
-                        add += stoi(re);
-                    }
-                }
-                sum += add;
-                add = 0;
-                resultCorrected.clear();
-            }
-            done = false;
-            column++;
-        } else {
-            for (int row = 0; row < lines.size(); ++row) {
-                if (lines[row][column] != ' ')
-                    res += lines[row][column];
-            }
-            if (!res.empty()) {
-                resultCorrected.push_back(res);
-                column++;
-            }
-            else {
-                done = true;
             }
         }
     }
-
-    if (resultCorrected[0].contains('*')) {
-        resultCorrected[0].replace(resultCorrected[0].size() - 1, 1, "");
-        for (auto re: resultCorrected) {
-            if (!re.empty()) {
-                boost::trim(re);
-                mult *= stoi(re);
+    std::ranges::for_each(lines, [](const string& line){ std::cout << line << '\n'; });
+    int count = 0;
+    for (int i = 2; i < lines.size(); i++) {
+        auto& line = lines[i];
+        for (size_t pos = line.find('^'); pos != string::npos; pos = line.find('^', pos + 1)) {
+            if (lines[i - 1].at(pos) == '|') {
+                count++;
             }
-
         }
-        sum += mult;
-        mult = 1;
-        resultCorrected.clear();
     }
-    if (resultCorrected[0].contains('+')) {
-        resultCorrected[0].replace(resultCorrected[0].size() - 1, 1, "");
-        for (string& re: resultCorrected) {
-            if (!re.empty()) {
-                boost::trim(re);
-                add += stoi(re);
-            }
-
-        }
-        sum += add;
-        add = 0;
-        resultCorrected.clear();
-    }
-    std::cout << sum << '\n';
-
+    std::cout << count << std::endl;
     return 0;
 }
